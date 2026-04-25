@@ -136,7 +136,9 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun seekForward() {
-        val newPosition = (player.currentPosition + 10_000).coerceAtMost(player.duration)
+        val duration = _playbackState.value.duration
+        if (duration <= 0) return
+        val newPosition = (player.currentPosition + 10_000).coerceAtMost(duration)
         seekTo(newPosition)
     }
 
