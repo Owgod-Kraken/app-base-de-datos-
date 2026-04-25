@@ -7,11 +7,13 @@ import com.example.personasdb.data.database.PersonaDatabase
 import com.example.personasdb.data.model.Persona
 import com.example.personasdb.data.repository.PersonaRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -55,8 +57,8 @@ class PersonaViewModel(application: Application) : AndroidViewModel(application)
     private val _formState = MutableStateFlow(PersonaFormState())
     val formState: StateFlow<PersonaFormState> = _formState.asStateFlow()
 
-    private val _uiEvent = MutableStateFlow<UiEvent?>(null)
-    val uiEvent: StateFlow<UiEvent?> = _uiEvent.asStateFlow()
+    private val _uiEvent = Channel<UiEvent>(Channel.BUFFERED)
+    val uiEvent = _uiEvent.receiveAsFlow()
 
     fun onSearchQueryChange(query: String) {
         _searchQuery.value = query
@@ -116,26 +118,23 @@ class PersonaViewModel(application: Application) : AndroidViewModel(application)
 
             if (state.isEditing) {
                 repository.update(persona)
-                _uiEvent.value = UiEvent.ShowMessage("Persona actualizada correctamente")
+                _uiEvent.send(UiEvent.ShowMessage("Persona actualizada correctamente"))
             } else {
                 repository.insert(persona)
-                _uiEvent.value = UiEvent.ShowMessage("Persona agregada correctamente")
+                _uiEvent.send(UiEvent.ShowMessage("Persona agregada correctamente"))
             }
-            _uiEvent.value = UiEvent.NavigateBack
+            _uiEvent.send(UiEvent.NavigateBack)
         }
     }
 
     fun deletePersona(persona: Persona) {
         viewModelScope.launch {
             repository.delete(persona)
-            _uiEvent.value = UiEvent.ShowMessage("Persona eliminada")
-            _uiEvent.value = UiEvent.NavigateBack
+            _uiEvent.send(UiEvent.ShowMessage("Persona eliminada"))
+            _uiEvent.send(UiEvent.NavigateBack)
         }
     }
 
-    fun clearEvent() {
-        _uiEvent.value = null
-    }
 
     private fun validateForm(state: PersonaFormState): Boolean {
         val errors = mutableMapOf<FormField, String>()

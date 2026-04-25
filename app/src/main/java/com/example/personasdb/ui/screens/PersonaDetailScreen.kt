@@ -67,21 +67,19 @@ fun PersonaDetailScreen(
     onSpeakClick: (Persona) -> Unit
 ) {
     val persona by viewModel.selectedPersona.collectAsState()
-    val uiEvent by viewModel.uiEvent.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiEvent) {
-        when (val event = uiEvent) {
-            is UiEvent.ShowMessage -> {
-                snackbarHostState.showSnackbar(event.message)
-                viewModel.clearEvent()
+    LaunchedEffect(Unit) {
+        viewModel.uiEvent.collect { event ->
+            when (event) {
+                is UiEvent.ShowMessage -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
+                is UiEvent.NavigateBack -> {
+                    onNavigateBack()
+                }
             }
-            is UiEvent.NavigateBack -> {
-                viewModel.clearEvent()
-                onNavigateBack()
-            }
-            null -> {}
         }
     }
 

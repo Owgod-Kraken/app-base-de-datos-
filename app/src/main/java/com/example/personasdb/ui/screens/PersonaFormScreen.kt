@@ -57,22 +57,20 @@ fun PersonaFormScreen(
     onNavigateBack: () -> Unit
 ) {
     val formState by viewModel.formState.collectAsState()
-    val uiEvent by viewModel.uiEvent.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(uiEvent) {
-        when (val event = uiEvent) {
-            is UiEvent.ShowMessage -> {
-                snackbarHostState.showSnackbar(event.message)
-                viewModel.clearEvent()
+    LaunchedEffect(Unit) {
+        viewModel.uiEvent.collect { event ->
+            when (event) {
+                is UiEvent.ShowMessage -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
+                is UiEvent.NavigateBack -> {
+                    onNavigateBack()
+                }
             }
-            is UiEvent.NavigateBack -> {
-                viewModel.clearEvent()
-                onNavigateBack()
-            }
-            null -> {}
         }
     }
 
